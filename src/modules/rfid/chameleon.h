@@ -28,6 +28,7 @@ public:
 
     enum AppMode {
         BATTERY_INFO_MODE,
+        DEVICE_INFO_MODE,
         FACTORY_RESET_MODE,
 
         LF_READ_MODE,
@@ -49,6 +50,10 @@ public:
 
         FULL_SCAN_MODE,
 
+        SLOT_MANAGER_MODE,
+        DETECTION_LOG_MODE,
+        RAW_COMMAND_MODE,
+
         // WRITE_NDEF_MODE,
         // ERASE_MODE,
     };
@@ -65,9 +70,11 @@ public:
     void setup();
     void loop();
     bool connect();
+    void disconnect();
 
 private:
     ChameleonUltra chmUltra = ChameleonUltra(true);
+    bool _connected = false;
     ChameleonUltra::LfTag lfTagData;
     ChameleonUltra::HfTag hfTagData;
     AppMode currentMode;
@@ -103,6 +110,11 @@ private:
     /////////////////////////////////////////////////////////////////////////////////////
     // Operations
     /////////////////////////////////////////////////////////////////////////////////////
+    void getDeviceInfo();
+    void slotManager();
+    void detectionLog();
+    void rawCommand();
+
     void readLFTag();
     void scanLFTags();
     void cloneLFTag();

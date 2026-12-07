@@ -7,6 +7,7 @@
  */
 
 #include "chameleon.h"
+#include "chameleon_cli.h"
 #include "core/display.h"
 #include "core/mykeyboard.h"
 
@@ -18,6 +19,7 @@ Chameleon::~Chameleon() {
         _scanned_set.clear();
         _scanned_tags.clear();
     }
+    disconnect();
 }
 
 void Chameleon::setup() {
@@ -30,6 +32,16 @@ void Chameleon::setup() {
     setMode(BATTERY_INFO_MODE);
     vTaskDelay(pdMS_TO_TICKS(500));
     return loop();
+}
+
+void Chameleon::disconnect() {
+    // Release the BLE stack so other modules (BLE suite, PN532 BLE, ...)
+    // can initialize NimBLE again after leaving this module. The library
+    // destructor performs the deinit, so recreate a fresh client object.
+    if (_connected) {
+        _connected = false;
+        chmUltra = ChameleonUltra(true);
+    }
 }
 
 bool Chameleon::connect() {
@@ -49,6 +61,7 @@ bool Chameleon::connect() {
         return false;
     }
 
+    _connected = true;
     displaySuccess("Chameleon Connected");
     delayWithReturn(1000);
 
@@ -63,10 +76,15 @@ void Chameleon::loop() {
 
         switch (currentMode) {
             case BATTERY_INFO_MODE: getBatteryInfo(); break;
+            case DEVICE_INFO_MODE: getDeviceInfo(); break;
 
             case FACTORY_RESET_MODE: factoryReset(); break;
 
             case FULL_SCAN_MODE: fullScanTags(); break;
+
+            case SLOT_MANAGER_MODE: slotManager(); break;
+            case DETECTION_LOG_MODE: detectionLog(); break;
+            case RAW_COMMAND_MODE: rawCommand(); break;
 
             case LF_READ_MODE: readLFTag(); break;
             case LF_SCAN_MODE: scanLFTags(); break;
@@ -118,6 +136,10 @@ void Chameleon::selectMode() {
     addOptionSetMode("LF Custom UID", LF_CUSTOM_UID_MODE);
 
     addOptionSetMode("Full Scan", FULL_SCAN_MODE);
+    addOptionSetMode("Device Info", DEVICE_INFO_MODE);
+    addOptionSetMode("Slot Manager", SLOT_MANAGER_MODE);
+    addOptionSetMode("Detection Log", DETECTION_LOG_MODE);
+    addOptionSetMode("Raw Command", RAW_COMMAND_MODE);
     addOptionSetMode("Factory Reset", FACTORY_RESET_MODE);
 
     loopOptions(options);
